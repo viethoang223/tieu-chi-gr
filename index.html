@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mindmap đánh giá group</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:#131418;color:#eef0f4}
+#view{position:fixed;inset:0;cursor:grab;touch-action:none}#view.drag{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+.glide{transition:transform .55s cubic-bezier(.22,.8,.25,1)}
+svg{position:absolute;overflow:visible;left:0;top:0}
+path{fill:none;stroke-width:2;opacity:.65}
+.n{position:absolute;left:0;top:0;box-sizing:border-box;width:max-content;max-width:330px;padding:12px 18px;border-radius:12px;border:0;font:15px/1.4 inherit;font-family:inherit;text-align:left;color:#16181d;background:var(--c);box-shadow:0 2px 10px #0006}
+button.n{cursor:pointer;font-weight:600;padding-right:44px}
+button.n:hover{filter:brightness(1.08)}
+button.n:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.n i{position:absolute;right:12px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:#16181d1f;font-style:normal;text-align:center;line-height:20px;transition:transform .35s}
+button.n[aria-expanded=true] i{transform:rotate(180deg)}
+.n.leaf{background:#23252c;color:#eef0f4;border-left:4px solid var(--c)}
+.bar{position:fixed;right:18px;bottom:18px;display:flex;gap:8px}
+.bar button{font:14px inherit;font-family:inherit;color:#eef0f4;background:#2b2e37;border:1px solid #444955;border-radius:20px;padding:9px 16px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.glide{transition:none}}
+</style>
+</head>
+<body>
+<div id="view"><div id="world"><svg id="lines"></svg></div></div>
+<div class="bar"><button id="minus">−</button><button id="plus">+</button><button id="fit">Vừa màn hình</button><button id="open">Mở tất cả</button><button id="close">Thu gọn</button></div>
+<script>
+const n=(t,k,c)=>({t,k,c});
+const data=n('Đánh giá chất lượng group',[
+ n('1. Điều kiện loại',['Đúng ngách smocked / appliqué','Có người mua ở Mỹ/Anh','Có bài trong 12 tháng','Thiếu một điều: LOẠI'],'#f2b8b5'),
+ n('2. Lấy mẫu và gắn nhãn',[
+  n('Lấy mẫu',['20 bài mới nhất theo ngày đăng','Bỏ bài ghim và bài của admin','Chưa đủ 20 bài trong 90 ngày: không xếp layer']),
+  n('Gắn nhãn (mỗi bài một nhãn)',[
+   n('BÁN (xét trước)',['Chào hàng, dịch vụ của chính mình','Kể cả giả dạng câu hỏi','Ví dụ: "Who needs smocked dresses? DM me"']),
+   n('HỎI MUA',['Muốn mua hoặc tìm nguồn, không chào bán gì','Ví dụ: "ISO smocked dress size 4T"']),
+   n('KHÁC',['Còn lại: khoe ảnh, hỏi cách giặt…'])])],'#aecbfa'),
+ n('3. Ba chỉ số',[
+  n('S: độ loãng',['Đơn vị: bài. Số bài BÁN trong 20 bài mới nhất']),
+  n('K: khách',['Đơn vị: bài. Bài HỎI MUA trong 7 ngày gần nhất','Đếm cả bài ngoài mẫu 20','Một người đăng nhiều lần tính 1']),
+  n('T: tương tác',['Đơn vị: bài. Bài ở K mà chính người hỏi quay lại trả lời'])],'#d7c4f5'),
+ n('4. Xếp layer (xét từ trên xuống)',[
+  n('Layer 1: Quá loãng',['Điều kiện: S > 14/20 bài, hoặc K = 0 bài','Nhiều sales, ít khách','Việc làm: không đăng'],'#f2b8b5'),
+  n('Layer 3: Cứng',['Điều kiện: S < 8/20 bài, K ≥ 2 bài, T ≥ 1 bài','Có khách, ít sales, inquiry rõ','Việc làm: ưu tiên trả lời, đăng bài'],'#b7e1c1'),
+  n('Layer 2: Vừa đủ',['Điều kiện: các group còn lại','Cạnh tranh, có dấu hiệu loãng','Việc làm: đăng chọn lọc'],'#fde2a7')],'#b7e1c1'),
+ n('5. Ưu tiên trong cùng layer (thang 100)',[
+  n('Thành viên: 25 điểm',['Người mua / ISO thật đăng bài: 8','Chủ boutique hoạt động: 5','Chủ shop mới tìm nguồn: 4','Người bán thời trang trẻ em: 3','Người đang bán smock: 3','Xác định được thương hiệu thành viên: 2']),
+  n('Nhu cầu: 25 điểm',['Tìm xưởng, nhà cung cấp: 6','Hỏi MOQ: 4','Nêu size, giá, hạn giao: 4','Đặt hàng theo mùa: 3','Tìm mẫu thiết kế cụ thể: 3','Wholesale / pre-order: 3','Nhập hàng định kỳ: 2']),
+  n('Mức độ phù hợp: 20 điểm',['Đúng ngách smocked / appliqué: 6','Chuyên thời trang trẻ em: 4','Dành cho boutique / wholesale: 4','Đúng khu vực thị trường: 4','Phân khúc sản phẩm phù hợp: 2']),
+  n('Hoạt động: 15 điểm',['Có bài mới trong 7 ngày: 3','Có bài mới hằng ngày: 3','Người mua bình luận thật: 3','Nhà cung cấp / boutique phản hồi: 2','Nhiều người khác nhau thảo luận: 2','Quản trị viên còn hoạt động: 2']),
+  n('Chất lượng: 15 điểm',['Nội quy cho phép chào hàng / trả lời: 4','Tỷ lệ spam thấp: 3','Nội quy rõ ràng: 2','Có kiểm duyệt bài: 2','Người mua và người bán tương tác hai chiều: 2','Có bằng chứng ra khách tiềm năng: 2']),
+  'Điểm cao làm trước. Điểm không đổi layer.'],'#cfd8dc'),
+ n('Còn phải chốt với Sales',['Các mốc S (8, 14 bài), K (2 bài), T (1 bài) mới là đề xuất','Từ khoá nhận biết đúng ngách, khách Mỹ/Anh','Chấm thử 10 group, hai người chấm riêng','Định nghĩa đếm cho từng tiêu chí 100 điểm'],'#fde2a7')
+],'#c5cae9');
+const world=document.getElementById('world'),svg=document.getElementById('lines'),view=document.getElementById('view');
+const nodes=[],NS='http://www.w3.org/2000/svg',DUR=matchMedia('(prefers-reduced-motion:reduce)').matches?0:450;
+function make(d,parent,color){
+ const leaf=typeof d==='string',c=(!leaf&&d.c)||color;
+ const el=document.createElement(leaf?'div':'button');
+ el.className='n'+(leaf?' leaf':'');el.style.setProperty('--c',c);el.textContent=leaf?d:d.t;
+ if(!leaf){el.insertAdjacentHTML('beforeend','<i>›</i>');el.setAttribute('aria-expanded','false')}
+ world.appendChild(el);
+ const o={el,parent,open:false,x:0,y:0,a:0,kids:[]};
+ if(parent){o.path=document.createElementNS(NS,'path');o.path.style.stroke=c;svg.appendChild(o.path)}
+ o.w=el.offsetWidth;o.h=el.offsetHeight;nodes.push(o);
+ if(!leaf){o.kids=d.k.map(k=>make(k,o,c));el.onclick=()=>toggle(o)}
+ return o;
+}
+const root=make(data,null,data.c);
+function layout(){
+ let y=0;
+ (function place(o,x){
+  o.tx=x;o.vis=true;
+  if(o.open&&o.kids.length){
+   const start=y;o.kids.forEach(k=>place(k,x+o.w+80));
+   const a=o.kids[0],b=o.kids[o.kids.length-1];
+   o.ty=(a.ty+a.h/2+b.ty+b.h/2)/2-o.h/2;
+   if(o.ty<start){o.ty=start}
+   y=Math.max(y,o.ty+o.h+14);
+  }else{o.ty=y;y+=o.h+14}
+ })(root,0);
+}
+let raf;
+function draw(){
+ for(const o of nodes){
+  o.el.style.transform=`translate(${o.x}px,${o.y}px) scale(${.85+.15*o.a})`;
+  o.el.style.opacity=o.a;o.el.style.visibility=o.a<.02?'hidden':'visible';
+  if(o.path){const p=o.parent,x1=p.x+p.w,y1=p.y+p.h/2,x2=o.x,y2=o.y+o.h/2,m=(x1+x2)/2;
+   o.path.setAttribute('d',`M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`);o.path.style.opacity=.65*o.a}
+ }
+}
+function update(){
+ nodes.forEach(o=>o.vis=false);layout();
+ for(const o of nodes){
+  if(!o.vis){let p=o.parent;while(!p.vis)p=p.parent;o.tx=p.tx+p.w-o.w/3;o.ty=p.ty}
+  else if(o.a<.02&&o.parent){o.x=o.parent.x+o.parent.w-o.w/3;o.y=o.parent.y}
+  o.sx=o.x;o.sy=o.y;o.sa=o.a;o.ta=o.vis?1:0;o.el.tabIndex=o.vis?0:-1;o.el.style.pointerEvents=o.vis?'auto':'none';
+ }
+ cancelAnimationFrame(raf);const t0=performance.now();
+ (function step(now){
+  const t=DUR?Math.min(1,Math.max(0,(now-t0)/DUR)):1,e=1-Math.pow(1-t,3);
+  for(const o of nodes){o.x=o.sx+(o.tx-o.sx)*e;o.y=o.sy+(o.ty-o.sy)*e;o.a=o.sa+(o.ta-o.sa)*e}
+  draw();if(t<1)raf=requestAnimationFrame(step);
+ })(t0);
+}
+let X=0,Y=0,Z=1;
+function apply(smooth){world.classList.toggle('glide',!!smooth);world.style.transform=`translate(${X}px,${Y}px) scale(${Z})`}
+function frame(list){
+ const x1=Math.min(...list.map(o=>o.tx)),y1=Math.min(...list.map(o=>o.ty)),
+  x2=Math.max(...list.map(o=>o.tx+o.w)),y2=Math.max(...list.map(o=>o.ty+o.h));
+ Z=Math.max(.35,Math.min(1.25,(innerWidth-80)/(x2-x1),(innerHeight-130)/(y2-y1)));
+ X=(innerWidth-(x2-x1)*Z)/2-x1*Z;Y=(innerHeight-60-(y2-y1)*Z)/2-y1*Z;apply(true);
+}
+const fit=()=>frame(nodes.filter(o=>o.vis));
+function openNode(o,v){o.open=v;o.el.setAttribute('aria-expanded',v)}
+function collapse(o){if(o.kids.length){openNode(o,false);o.kids.forEach(collapse)}}
+function toggle(o){
+ if(o.open)collapse(o);
+ else{if(o.parent)o.parent.kids.forEach(k=>{if(k!==o)collapse(k)});openNode(o,true)}
+ update();fit();
+}
+document.getElementById('open').onclick=()=>{nodes.forEach(o=>{if(o.kids.length)openNode(o,true)});update();fit()};
+document.getElementById('close').onclick=()=>{collapse(root);update();fit()};
+document.getElementById('fit').onclick=fit;
+function zoom(f,cx=innerWidth/2,cy=innerHeight/2){const z=Math.max(.25,Math.min(2.5,Z*f));X=cx-(cx-X)*z/Z;Y=cy-(cy-Y)*z/Z;Z=z;apply()}
+document.getElementById('plus').onclick=()=>zoom(1.2);document.getElementById('minus').onclick=()=>zoom(1/1.2);
+view.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
+let drag;
+view.onpointerdown=e=>{if(e.target.closest('.n'))return;drag=[e.clientX-X,e.clientY-Y];view.setPointerCapture(e.pointerId);view.classList.add('drag')};
+view.onpointermove=e=>{if(drag){X=e.clientX-drag[0];Y=e.clientY-drag[1];apply()}};
+view.onpointerup=view.onpointercancel=()=>{drag=null;view.classList.remove('drag')};
+view.onscroll=()=>{view.scrollTop=view.scrollLeft=0};
+addEventListener('resize',fit);
+update();fit();
+</script>
+</body>
+</html>
