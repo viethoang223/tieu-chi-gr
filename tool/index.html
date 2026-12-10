@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tool chấm tiêu chí</title>
+<style>
+body{margin:0;font:15px/1.45 "Times New Roman",serif;background:#f4f4f2;color:#111}
+header{background:#fff;border-bottom:1px solid #000;padding:10px 16px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:2}
+header b{margin-right:10px}
+nav button{font:inherit;border:1px solid #000;background:#fff;padding:5px 12px;cursor:pointer}
+nav button.on{background:#000;color:#fff}
+main{display:grid;grid-template-columns:1fr 320px;gap:16px;padding:16px;max-width:1200px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+section{background:#fff;border:1px solid #000;margin-bottom:12px}
+section h3{margin:0;padding:6px 10px;border-bottom:1px solid #000;font-size:15px;background:#eee}
+.row{display:flex;gap:8px;padding:5px 10px;border-bottom:1px solid #ddd;align-items:flex-start}
+.row:last-child{border-bottom:0}
+.row label{flex:1;cursor:pointer}
+.pt{min-width:38px;text-align:right;font-weight:bold}
+.sub{font-weight:bold;padding:5px 10px;background:#fafafa;border-bottom:1px solid #ddd}
+.note{color:#555;font-size:13px}
+.det{padding:6px 10px 8px 34px;font-size:14px;color:#333}
+input[type=number]{width:70px;font:inherit}
+input[type=text]{font:inherit;width:100%;box-sizing:border-box;padding:4px}
+aside{position:sticky;top:64px;align-self:start}
+.res{font-size:26px;font-weight:bold;padding:10px}
+.res small{display:block;font-size:14px;font-weight:normal}
+.btn{font:inherit;border:1px solid #000;background:#fff;padding:5px 10px;cursor:pointer;margin:4px}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #000;padding:3px 5px;text-align:left}
+.bad{color:#b00020}.ok{color:#0a7a2f}
+</style></head><body>
+<header><b>Tool chấm tiêu chí</b><nav id="nav"></nav><a id="mm" target="_blank" style="margin-left:auto">Mở mindmap ↗</a></header>
+<main><div id="form"></div>
+<aside><section><h3>Kết quả</h3><div id="out"></div></section>
+<section><h3>Lưu kết quả</h3><div style="padding:8px"><input type="text" id="who" placeholder="Tên group / khách / bài..."><button class="btn" id="save">Lưu</button><button class="btn" id="reset">Làm lại</button><button class="btn" id="csv">Xuất CSV</button></div><div id="log" style="max-height:300px;overflow:auto"></div></section></aside></main>
+<script>
+const P=(t,p)=>({t,p});
+const T={
+Group:{mm:'../',parts:[
+ {k:'gate',h:'Điều kiện loại (thiếu 1 điều kiện → LOẠI)',items:['Đúng ngách Smocked/Hand-smocked/Appliqué','Có người mua ở Mỹ/Anh','Có bài đăng trong 12 tháng gần nhất']},
+ {k:'score',h:'Tiêu chí + (100 điểm)',groups:[
+  ['Chất lượng (25 điểm)',[P('Có bài người mua/ISO thật',3),P('Có bài hỏi mua sỉ, Wholesale',5),P('Có bài tìm xưởng, nhà cung cấp',5),P('Có chủ Boutique mới tìm nguồn hàng',3),P('Có bài hỏi MOQ, giá nhập sỉ',3),P('Có bài tìm nhà cung cấp lâu dài',3),P('Có bài tìm nguồn hàng thay thế nhà cung cấp cũ',3)]],
+  ['Nhu cầu (15 điểm)',[P('Có yêu cầu cụ thể về mẫu mã, size',2),P('Có yêu cầu cụ thể về số lượng',3),P('Có yêu cầu cụ thể về giá, ngân sách',2),P('Có yêu cầu cụ thể về hạn giao hàng',2),P('Có nhu cầu nhập hàng theo mùa, Collection',2),P('Có nhu cầu Custom Design, Private Label',4)]],
+  ['Tần suất (10 điểm)',[P('Có bài hỏi mua trong 7 ngày gần nhất',3),P('Có bài hỏi mua xuất hiện liên tục qua các tuần',3),P('Có ít nhất 3 khách hàng B2B khác nhau hỏi mua trong 7 ngày',4)]],
+  ['Chất lượng phản hồi (10 điểm)',[P('Người hỏi mua quay lại trả lời bình luận',3),P('Người hỏi mua chủ động hỏi thêm thông tin',3),P('Người hỏi mua yêu cầu Catalogue hoặc báo giá',2),P('Có trao đổi thực tế giữa người mua và nhà cung cấp',2)]],
+  ['Thành viên (15 điểm)',[P('Có nhiều chủ Boutique khác nhau hoạt động',3),P('Có thành viên kinh doanh thời trang trẻ em',2),P('Có thành viên đang kinh doanh Smock',3),P('Xác định được thương hiệu của thành viên',2),P('Có khách hàng nhập hàng định kỳ',3),P('Có nhiều khách hàng thuộc thị trường Mỹ/Anh',2)]],
+  ['Ngành hàng (5 điểm)',[P('Group chuyên về Smocked/Hand-smocked/Appliqué',2),P('Group dành cho Boutique/Wholesale',2),P('Phân khúc sản phẩm phù hợp với công ty',1)]],
+  ['Hoạt động (10 điểm)',[P('Có bài đăng mới trong 7 ngày gần nhất',2),P('Có bài đăng mới hằng ngày',2),P('Có nhiều thành viên khác nhau tham gia thảo luận',3),P('Quản trị viên vẫn hoạt động',3)]],
+  ['Nội quy (10 điểm)',[P('Nội quy cho phép đăng bài chào hàng',3),P('Nội quy cho phép nhà cung cấp trả lời bài hỏi mua',2),P('Nội quy rõ ràng',1),P('Tỷ lệ bài spam thấp',2),P('Có cơ chế kiểm duyệt bài đăng',1),P('Có bằng chứng phát sinh khách hàng tiềm năng',1)]],
+  ['Tiêu chí − (trừ điểm)',[P('Trên 70% bài lấy mẫu là bài bán',-10),P('Trên 50% bài hỏi mua là mua lẻ',-5),P('Có bài giả dạng người mua để chào hàng',-5),P('Một người bán chiếm trên 30% bài lấy mẫu',-5),P('Trên 20% bài lấy mẫu có nội dung đăng trùng lặp',-5),P('Trên 50% bài hỏi mua là tìm đồ Secondhand',-5),P('Trên 50% người hỏi mua không quay lại phản hồi',-3),P('Trên 50% bài hỏi mua ngoài thị trường mục tiêu',-5),P('Trên 50% bài hỏi mua ngoài ngách Smock',-5)]]]}],
+ result(s){const c=[[90,'S','Đúng tệp, nhiều khách hỏi mua thực tế, nhu cầu rõ ràng, phản hồi tốt','Có thể dồn nick vào để tăng thảo luận -> điều hướng dư luận'],[75,'A','Đúng tệp khách hàng, có nhu cầu nhập hàng thường xuyên, khả năng khai thác tốt','Xen kẽ giữa thảo luận và bán hàng'],[60,'B','Có khách hàng tiềm năng nhưng nhu cầu chưa ổn định','Test content, đánh giá tệp khách hàng và đo lường inbox'],[40,'C','Ít khách B2B, nhu cầu không thường xuyên, tỷ lệ chuyển đổi chưa rõ','Nghiên cứu thị trường, tìm khách hàng phù hợp, đánh giá lại'],[-999,'D','Sai tệp, ít nhu cầu mua, nhiều bài bán hoặc spam','Không phân bổ nguồn lực, thay thế bằng phương án khác']].find(x=>s.score>=x[0]);
+  return {big:`Hạng ${c[1]} · ${s.score} điểm`,lines:['Đánh giá: '+c[2],'Phương án: '+c[3]],short:`${c[1]} (${s.score})`}}},
+Profile:{mm:'../profile/',parts:[
+ {k:'gate',h:'1. Đối tượng (phải đúng hết mới làm)',items:['Profile khách đã chấm ở tab Khách hàng, hạng S, A hoặc B','Không phải người bán, đối thủ','Nick có ảnh thật và có bài đăng']},
+ {k:'pick',id:'nhan',h:'2. Gắn nhãn bài của khách',opts:[['KINH DOANH','Hàng mới, bộ sưu tập, khai trương, pre-order, restock','Ví dụ: "New fall collection is live!"','Làm gì: Bình luận'],['CÁ NHÂN','Gia đình, sinh nhật, chuyến đi','Ví dụ: "Happy birthday to my girl"','Làm gì: Chỉ tương tác từ giai đoạn G1'],['KHÁC','Chia sẻ lại, quảng cáo bên khác','Ví dụ: Bài share meme','Làm gì: Bỏ qua']]},
+ {k:'pick',id:'gd',h:'3. Giai đoạn',opts:[['G0 – Chưa quen','Chưa có tương tác hai chiều','Việc làm: Bình luận bài KINH DOANH','Tối đa: 30 ngày, không phản hồi thì dừng'],['G1 – Biết nhau','Khách trả lời hoặc thả cảm xúc lại từ 1 lần trong 30 ngày','Việc làm: Thêm bài CÁ NHÂN, trả lời story','Tối đa: 45 ngày'],['G2 – Trò chuyện','Đã có ít nhất 1 cuộc nhắn tin','Việc làm: Chuyển sang tab Messenger'],['G3 – Có nhu cầu','Khách hỏi giá, MOQ, mẫu, thời gian','Việc làm: Chuyển Sales']]},
+ {k:'score',h:'4. Chấm mỗi bình luận (đạt khi từ 7/10)',groups:[['',[P('Nhắc đúng chi tiết trong bài — có tên sản phẩm, màu, mẫu hoặc sự kiện',3),P('Có câu hỏi mở — khách trả lời được bằng một câu, không chỉ có/không',3),P('Đúng nhãn bài và giai đoạn — theo bảng 2 và 3',2),P('Đúng lúc — trong 24 giờ sau khi bài đăng',1),P('Không chào hàng — không link, không giá, không "inbox me"',1)]]]},
+ {k:'metric',h:'5. Chỉ số (tháng)',items:[['Lên G1','Số profile từ G0 lên G1','Số profile ở G0',20],['Lên G2','Số profile từ G1 lên G2','Số profile ở G1',10],['Bình luận đạt','Bình luận từ 7/10','Tổng bình luận',80]]}],
+ result(s){const ok=s.score>=7;return{big:`Bình luận ${s.score}/10 · ${ok?'ĐẠT':'KHÔNG TÍNH'}`,cls:ok?'ok':'bad',lines:[s.pick.nhan&&('Nhãn bài: '+s.pick.nhan),s.pick.gd&&('Giai đoạn: '+s.pick.gd)].filter(Boolean),short:`${s.score}/10 ${ok?'đạt':'không tính'}`}}},
+'Story - Reels':{mm:'../story-reels/',parts:[
+ {k:'note',h:'1. Đối tượng',items:['Story khách: story của khách hạng S, A, B ở tab Khách hàng','Story mình: story đăng trên nick của mình','Reels khách: xử lý như bài KINH DOANH ở sheet Profile']},
+ {k:'pick',id:'tin',h:'2. Nhãn tín hiệu (story khách)',opts:[['HOT','Hàng mới, sắp hết, restock, pre-order, tìm nguồn, hỏi ý kiến mẫu','Ví dụ: Bình chọn "Which smock for spring?"','Làm gì: Trả lời bằng câu hỏi, trong 12 giờ'],['WARM','Hoạt động shop: đóng gói, sự kiện, chụp hình','Ví dụ: Video đóng gói đơn','Làm gì: Thả cảm xúc; trả lời nếu khách đã ở G1'],['SKIP','Cá nhân, quảng cáo bên khác, chia sẻ lại','Ví dụ: Story ăn tối','Làm gì: Không làm gì']]},
+ {k:'note',h:'3. Story của mình',items:['Mục tiêu: mỗi story có đúng 1 mục tiêu: hỏi ý kiến, khoe xưởng, hoặc feedback','Hỏi ý kiến: có bình chọn hoặc câu hỏi — đo bằng số người bình chọn, trả lời','Khoe xưởng / feedback: ảnh, video thật; feedback đã xin phép — đo bằng số tin nhắn từ story']},
+ {k:'score',h:'4. Chấm mỗi lần trả lời (đạt khi từ 7/10)',groups:[['',[P('Đúng nhãn tín hiệu — chỉ trả lời story HOT, hoặc WARM khi khách ở G1',3),P('Nhắc đúng nội dung story — có chi tiết trong story',3),P('Có câu hỏi mở — khách trả lời được',2),P('Kịp thời — trong 12 giờ',2)]]]},
+ {k:'metric',h:'5. Chỉ số',items:[['Mở trò chuyện','Trả lời story có khách nhắn lại','Tổng trả lời đạt',25],['Bắt kịp tín hiệu','Story HOT được trả lời trong 12 giờ','Story HOT thấy được',80],['Story mình','Người trả lời hoặc bình chọn','Lượt xem',5]]}],
+ result(s){const ok=s.score>=7;return{big:`Trả lời ${s.score}/10 · ${ok?'ĐẠT':'KHÔNG TÍNH'}`,cls:ok?'ok':'bad',lines:[s.pick.tin&&('Tín hiệu: '+s.pick.tin)].filter(Boolean),short:`${s.score}/10 ${ok?'đạt':'không tính'}`}}},
+Messenger:{mm:'../messenger/',parts:[
+ {k:'gateNeg',h:'1. Loại (có một điều → không làm tiếp)',items:['Người bán, đối thủ, spam','Khách đã từ chối rõ ràng','Đã follow-up 2 lần không trả lời']},
+ {k:'pick',id:'muc',h:'2. Mức cuộc trò chuyện',opts:[['LẠNH','Chào hỏi, chưa nêu nhu cầu','Ví dụ: "Hi, love your work"','Trả lời trong: 24 giờ'],['ẤM','Hỏi chung, xin catalogue','Ví dụ: "Do you have a catalog?"','Trả lời trong: 12 giờ'],['NÓNG (inquiry)','Hỏi giá, MOQ, mẫu cụ thể, thời gian hoặc số lượng','Ví dụ: "What is the MOQ for this bishop dress?"','Trả lời trong: 2 giờ làm việc'],['CHUYỂN SALES','NÓNG và có ít nhất 2 trong: số lượng, mẫu, thời gian cần hàng','Ví dụ: "30 pcs of style 12 for March"','Trả lời trong: Bàn giao ngay qua WhatsApp']]},
+ {k:'pick',id:'fu',h:'3. Follow-up',opts:[['Lần 1','Khi nào: 2 ngày sau tin cuối, khách chưa trả lời','Nội dung: Nhắc đúng điều khách đã hỏi'],['Lần 2','Khi nào: 5 ngày sau lần 1','Nội dung: Gửi 1 thông tin mới (mẫu, ảnh, thời gian)'],['Dừng','Khi nào: Sau lần 2','Nội dung: Chuyển về theo dõi ở Profile']]},
+ {k:'check',id:'bg',h:'4. Bàn giao Sales (thông tin cần có)',items:['Tên shop, link profile hoặc website','Mẫu khách quan tâm (ảnh hoặc mã)','Số lượng, thời gian cần hàng','Câu hỏi khách đang chờ trả lời']},
+ {k:'score',h:'5. Chấm mỗi cuộc (đạt khi từ 7/10)',groups:[['',[P('Trả lời đúng thời hạn theo mức — theo bảng 2',3),P('Trả lời đúng câu khách hỏi — không lạc đề, không đoán số',3),P('Hỏi lại nhu cầu — hỏi mẫu, số lượng hoặc thời gian',2),P('Gửi đúng tài liệu — catalogue, ảnh đúng mẫu',1),P('Chuyển Sales đúng lúc — đủ thông tin bảng 4',1)]]]},
+ {k:'metric',h:'6. Chỉ số',items:[['Lạnh → Ấm','Cuộc lên ẤM','Cuộc LẠNH',30],['Ấm → Nóng','Cuộc lên NÓNG','Cuộc ẤM',30],['Nóng → Sales','Cuộc chuyển Sales','Cuộc NÓNG',40]],extra:'Thời gian trả lời NÓNG: trung vị, tối đa 2 giờ. Mốc Nóng → Sales 40% (Sales hiện 41% inquiry ra đơn).'}],
+ result(s){const ok=s.score>=7;const bg=s.check.bg||0;return{big:`Cuộc ${s.score}/10 · ${ok?'ĐẠT':'KHÔNG TÍNH'}`,cls:ok?'ok':'bad',lines:[s.pick.muc&&('Mức: '+s.pick.muc),s.pick.fu&&('Follow-up: '+s.pick.fu),`Bàn giao Sales: ${bg}/4 thông tin${bg==4?' — đủ':''}`].filter(Boolean),short:`${s.score}/10 ${s.pick.muc||''}`}}},
+Posting:{mm:'../posting/',parts:[
+ {k:'gateNeg',h:'1. Loại trước khi chấm (có một điều → không đăng)',items:['Ảnh, video không phải của mình','Feedback chưa xin phép khách','Lộ tên, địa chỉ khách','Trùng bài đã đăng trong 30 ngày']},
+ {k:'score',h:'2. Chấm trước khi đăng (100)',groups:[
+  ['Hình ảnh (30)',[P('Ảnh, video thật của xưởng hoặc sản phẩm — chụp tại xưởng hoặc hàng thật',15),P('Thấy rõ đường thêu, chất vải — có ít nhất 1 ảnh cận',10),P('Đủ sáng, không mờ',5)]],
+  ['Nội dung (30)',[P('Ý chính trong 2 câu đầu — đọc 2 câu biết bài nói gì',10),P('Đúng tuyến kế hoạch — sản phẩm, nhà máy, hoạt động sale, feedback, chuyên gia',10),P('Tiếng Anh tự nhiên cho khách Mỹ — không lỗi, không văn dịch máy',10)]],
+  ['Lời mời (20)',[P('Có lời mời cụ thể — hỏi, mời nhắn tin, mời bình chọn',10),P('Dễ trả lời — trả lời được bằng 1 câu',10)]],
+  ['Kế hoạch (20)',[P('Đúng tỉ lệ tuyến trong tuần — sản phẩm 50%, nhà máy 15%, sale 10%, feedback 15%, chuyên gia 10%',10),P('Đúng khung giờ khách Mỹ — 22h – 10h giờ Việt Nam',5),P('Không trùng 30 ngày',5)]]]},
+ {k:'num',id:'after',h:'4. Đo sau 7 ngày',items:[['R','Tương tác thật: bình luận có nội dung và tin nhắn từ bài (lượt)'],['Q','Inquiry từ bài: khách nhắc mã bài hoặc nhắn từ bài (người)']]}],
+ result(s){const d=s.score>=70?['Đăng','Đăng, gắn mã bài','ok']:s.score>=50?['Sửa','Sửa phần thiếu điểm rồi chấm lại','']:['Bỏ','Không đăng','bad'];const R=s.num.R,Q=s.num.Q;let x='';if(R!==''||Q!==''){x=+Q>=1?'Tốt — lưu làm mẫu, làm thêm bài cùng kiểu':+R>=3?'Đạt — giữ kiểu bài, đổi lời mời':'Chưa đạt — xem lại hình ảnh và 2 câu đầu'}
+  return{big:`${s.score}/100 · ${d[0].toUpperCase()}`,cls:d[2],lines:['Việc làm: '+d[1],x&&('Sau 7 ngày: '+x)].filter(Boolean),short:`${s.score}/100 ${d[0]}${x?' · '+x.split(' —')[0]:''}`}}}
+};
+const SIMPLE={
+Group:{h:'ĐẶC ĐIỂM GROUP CHẤT LƯỢNG',items:[P('Có bài người mua/ISO thật',4),P('Có chủ boutique mới/hỏi MOQ/tìm xưởng',3),P('Nhu cầu cụ thể (size, giá, hạn giao, mùa)',2),P('Nhóm đúng ngách smocked/hand-smocked/appliqué',2),P('Bài có ngày gần đây (≤ 12 tháng)',1),P('Có phản hồi từ nhà cung cấp/boutique (nhóm đang hoạt động)',1),P('Thị trường Mỹ/Anh',1),P('Nội quy cho phép chào hàng hoặc trả lời',1)],out:[[11,'Ưu tiên làm'],[7,'Làm chọn lọc'],[0,'Bỏ qua']]},
+Profile:{h:'ĐẶC ĐIỂM FB KHÁCH HÀNG CHẤT LƯỢNG',items:[P('Có website thương hiệu',3),P('Có group riêng (đặc biệt VIP/Insiders)',3),P('Có fanpage',2),P('Có FB cá nhân của chủ shop (để nhắn trực tiếp)',2),P('Tên thương hiệu nhất quán trên các kênh',1)],out:[[8,'Khách tốt: tương tác ngay'],[4,'Khách tiềm năng: theo dõi'],[0,'Chưa ưu tiên']]},
+'Story - Reels':{h:'ĐẶC ĐIỂM STORY ĐÁNG PHẢN HỒI',items:[P('Story về hàng mới, restock, pre-order hoặc tìm nguồn',3),P('Story hỏi ý kiến (bình chọn, câu hỏi về mẫu)',2),P('Khách thuộc tệp đã chấm (hạng S, A, B)',2),P('Story còn mới (trong 12 giờ)',1),P('Khách đã từng tương tác với mình',1),P('Đúng ngách smock / đồ trẻ em',1)],out:[[6,'Trả lời story ngay'],[3,'Thả cảm xúc'],[0,'Bỏ qua']]},
+Messenger:{h:'ĐẶC ĐIỂM KHÁCH NHẮN TIN "NÓNG"',items:[P('Hỏi MOQ, giá sỉ hoặc giá mẫu',3),P('Nêu số lượng hoặc thời gian cần hàng',3),P('Gửi ảnh mẫu tự thiết kế / hỏi private label',2),P('Xin catalogue',1),P('Có shop, website hoặc group riêng',1)],out:[[6,'Chuyển Sales, trả lời trong ngày'],[3,'Tư vấn tiếp: gửi catalogue, hỏi nhu cầu'],[0,'Chào hỏi, theo dõi']]},
+Posting:{h:'ĐẶC ĐIỂM BÀI ĐĂNG CHẤT LƯỢNG',items:[P('Ảnh/video thật tại xưởng, thấy rõ đường thêu',3),P('Nêu rõ MOQ thấp, mix size, nhãn riêng hoặc thời gian sản xuất',2),P('Có lời mời cụ thể (hỏi, nhắn tin, bình chọn)',2),P('Đúng mùa (đăng trước mùa 3–4 tháng)',1),P('Đăng đúng khung giờ Mỹ (22h – 10h giờ VN)',1),P('Không trùng bài trong 30 ngày',1)],out:[[7,'Đăng'],[5,'Sửa rồi đăng'],[0,'Không đăng']]}};
+let mode='sales';
+let cur='Group';const st={};
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function nav(){$('#nav').innerHTML=Object.keys(T).map(k=>`<button class="${k==cur?'on':''}" data-t="${k}">${k=='Profile'&&mode=='sales'?'Khách hàng':k}</button>`).join('')+` <button data-mode="1" style="margin-left:16px">${mode=='sales'?'Bản Sales ⇄ xem bản chi tiết':'Bản chi tiết ⇄ về bản Sales'}</button>`;$('#mm').href=T[cur].mm}
+function render(){nav();let h='';
+ if(mode=='sales'){const S=SIMPLE[cur],tot=S.items.reduce((a,b)=>a+b.p,0);h=`<section><h3>${S.h}</h3>`+S.items.map((it,j)=>`<div class="row"><input type="checkbox" id="q${j}" data-pt="${it.p}"><label for="q${j}">${it.t}</label><span class="pt">${it.p}</span></div>`).join('')+`<div class="row"><b style="flex:1">Tổng</b><span class="pt">${tot}</span></div></section><section><h3>Kết quả theo điểm</h3>`+S.out.map((o,i)=>`<div class="row"><span style="flex:1">${i==S.out.length-1?'Dưới '+S.out[i-1][0]:i==0?'Từ '+o[0]:o[0]+' – '+(S.out[i-1][0]-1)}</span><b>${o[1]}</b></div>`).join('')+'</section>';$('#form').innerHTML=h;calc();return}T[cur].parts.forEach((p,i)=>{h+=`<section><h3>${p.h}</h3>`;
+ if(p.k=='gate'||p.k=='gateNeg'||p.k=='check')p.items.forEach((t,j)=>h+=`<div class="row"><input type="checkbox" id="c${i}_${j}" data-p="${i}"><label for="c${i}_${j}">${t}</label></div>`);
+ if(p.k=='note')p.items.forEach(t=>h+=`<div class="row">${t}</div>`);
+ if(p.k=='score')p.groups.forEach(([g,its],gi)=>{if(g)h+=`<div class="sub">${g}</div>`;its.forEach((it,j)=>h+=`<div class="row"><input type="checkbox" id="s${i}_${gi}_${j}" data-pt="${it.p}"><label for="s${i}_${gi}_${j}">${it.t}</label><span class="pt">${it.p>0?'+':''}${it.p}</span></div>`)});
+ if(p.k=='pick')p.opts.forEach((o,j)=>h+=`<div class="row"><input type="radio" name="${p.id}" id="r${i}_${j}" value="${esc(o[0])}"><label for="r${i}_${j}"><b>${o[0]}</b> — ${o[1]}<div class="note">${o.slice(2).join('<br>')}</div></label></div>`);
+ if(p.k=='metric'){p.items.forEach((m,j)=>h+=`<div class="row"><label><b>${m[0]}</b> (mốc từ ${m[3]}%)<br><span class="note">${m[1]} / ${m[2]}</span></label><input type="number" min="0" data-m="${i}_${j}_a"> / <input type="number" min="0" data-m="${i}_${j}_b"><span class="pt" id="m${i}_${j}"></span></div>`);if(p.extra)h+=`<div class="row note">${p.extra}</div>`}
+ if(p.k=='num')p.items.forEach(([k,t])=>h+=`<div class="row"><label><b>${k}</b> — ${t}</label><input type="number" min="0" data-n="${k}"></div>`);
+ h+='</section>'});$('#form').innerHTML=h;calc()}
+function calc(){if(mode=='sales'){let s=0;document.querySelectorAll('[data-pt]:checked').forEach(c=>s+=+c.dataset.pt);const S=SIMPLE[cur],tot=S.items.reduce((a,b)=>a+b.p,0),o=S.out.find(x=>s>=x[0]);const r={big:o[1],cls:o==S.out[0]?'ok':o==S.out[S.out.length-1]?'bad':'',lines:[`Điểm: ${s}/${tot}`],short:`${o[1]} (${s}/${tot})`};$('#out').innerHTML=`<div class="res ${r.cls}">${r.big}<small>${s}/${tot} điểm</small></div>`;window._r=r;return}
+ const t=T[cur],s={score:0,pick:{},check:{},num:{}};let gateFail=[],neg=[];
+ t.parts.forEach((p,i)=>{
+  if(p.k=='gate')p.items.forEach((x,j)=>{if(!$(`#c${i}_${j}`).checked)gateFail.push(x)});
+  if(p.k=='gateNeg')p.items.forEach((x,j)=>{if($(`#c${i}_${j}`).checked)neg.push(x)});
+  if(p.k=='check')s.check[p.id]=document.querySelectorAll(`[data-p="${i}"]:checked`).length;
+  if(p.k=='pick'){const r=document.querySelector(`input[name="${p.id}"]:checked`);if(r)s.pick[p.id]=r.value}
+  if(p.k=='metric')p.items.forEach((m,j)=>{const a=+document.querySelector(`[data-m="${i}_${j}_a"]`).value,b=+document.querySelector(`[data-m="${i}_${j}_b"]`).value,e=$(`#m${i}_${j}`);if(b>0){const v=Math.round(a/b*100);e.textContent=v+'%';e.className='pt '+(v>=m[3]?'ok':'bad')}else e.textContent=''});
+  if(p.k=='num')p.items.forEach(([k])=>s.num[k]=document.querySelector(`[data-n="${k}"]`).value)});
+ document.querySelectorAll('[data-pt]:checked').forEach(c=>s.score+=+c.dataset.pt);
+ if(cur=='Group')s.score=Math.max(0,s.score);
+ let r;if(gateFail.length)r={big:'LOẠI',cls:'bad',lines:['Thiếu: '+gateFail.join('; ')],short:'LOẠI'};
+ else if(neg.length)r={big:cur=='Posting'?'KHÔNG ĐĂNG':'KHÔNG LÀM TIẾP',cls:'bad',lines:['Vì: '+neg.join('; ')],short:'Loại'};
+ else r=t.result(s);
+ $('#out').innerHTML=`<div class="res ${r.cls||''}">${r.big}</div>`+r.lines.map(l=>`<div class="row">${esc(l)}</div>`).join('');window._r=r}
+const LK='crm-tool-log';let MEM={};const LS=(()=>{try{localStorage.getItem('x');return localStorage}catch(e){return MEM}})();const log=()=>JSON.parse(LS[LK]||'[]');
+function showLog(){const L=log().filter(x=>x.tab==cur);$('#log').innerHTML=L.length?'<table><tr><th>Ngày</th><th>Tên</th><th>Kết quả</th></tr>'+L.slice().reverse().map(x=>`<tr><td>${x.d}</td><td>${esc(x.n)}</td><td>${esc(x.r)}</td></tr>`).join('')+'</table>':'<div class="row note">Chưa lưu kết quả nào.</div>'}
+document.addEventListener('click',e=>{if(e.target.dataset.mode){mode=mode=='sales'?'tech':'sales';render();return}if(e.target.dataset.t){cur=e.target.dataset.t;render();showLog()}});
+document.addEventListener('input',calc);document.addEventListener('change',calc);
+$('#save').onclick=()=>{const n=$('#who').value.trim();if(!n){$('#who').focus();return}const L=log();L.push({tab:cur,n,r:_r.short,d:new Date().toLocaleDateString('vi-VN')});LS[LK]=JSON.stringify(L);$('#who').value='';render();showLog()};
+$('#reset').onclick=()=>render();
+$('#csv').onclick=()=>{const L=log();const c='﻿Tab,Ngày,Tên,Kết quả\n'+L.map(x=>[x.tab,x.d,x.n,x.r].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='ket-qua-cham.csv';a.click()};
+render();showLog();
+</script></body></html>
