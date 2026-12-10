@@ -31,7 +31,7 @@ mark{background:#ffe58a}.hit{cursor:pointer}.hit:hover{background:#f6f6f6}.tra{f
 <header><b>Bộ công cụ tiêu chí</b><nav id="nav"></nav><input id="q" type="search" placeholder="Tra cứu: MOQ, HOT, hạng S, follow-up..." style="width:260px;font:inherit;padding:4px"><a id="mm" target="_blank" style="margin-left:auto">Mở mindmap ↗</a></header>
 <main><div id="form"></div>
 <aside><section><h3>Kết quả</h3><div id="out"></div></section>
-<section><h3>Lưu kết quả</h3><div style="padding:8px"><input type="text" id="who" placeholder="Tên group / khách / bài..."><button class="btn" id="save">Lưu</button><button class="btn" id="reset">Làm lại</button><button class="btn" id="csv">Xuất CSV</button></div><div id="log" style="max-height:300px;overflow:auto"></div></section></aside></main>
+<section><h3>Lưu kết quả</h3><div style="padding:8px"><input type="text" id="who" placeholder="Tên group / khách / bài..."><input type="text" id="me" placeholder="Người chấm" style="margin-top:4px"><button class="btn" id="save">Lưu</button><button class="btn" id="reset">Làm lại</button><button class="btn" id="csv">Xuất CSV</button><button class="btn" id="cfg">Nối Sheet</button><div id="sst" class="note"></div></div><div id="log" style="max-height:300px;overflow:auto"></div></section></aside></main>
 <script>
 const P=(t,p)=>({t,p});
 const T={
@@ -148,10 +148,20 @@ function calc(){if(mode=='sales'){let s=0;document.querySelectorAll('[data-pt]:c
  else r=t.result(s);
  $('#out').innerHTML=`<div class="res ${r.cls||''}">${r.big}</div>`+r.lines.map(l=>`<div class="row">${esc(l)}</div>`).join('');window._r=r}
 const LK='crm-tool-log';let MEM={};const LS=(()=>{try{localStorage.getItem('x');return localStorage}catch(e){return MEM}})();const log=()=>JSON.parse(LS[LK]||'[]');
-function showLog(){const L=log().filter(x=>x.tab==cur);$('#log').innerHTML=L.length?'<table><tr><th>Ngày</th><th>Tên</th><th>Kết quả</th></tr>'+L.slice().reverse().map(x=>`<tr><td>${x.d}</td><td>${esc(x.n)}</td><td>${esc(x.r)}</td></tr>`).join('')+'</table>':'<div class="row note">Chưa lưu kết quả nào.</div>'}
+async function showLog(){if(cfg()){const rows=await loadSheet();if(rows){const R=rows.filter(r=>r[2]==cur||(cur=='Profile'&&r[2]=='Khách hàng'));$('#log').innerHTML=R.length?'<table><tr><th>Lúc</th><th>Ai</th><th>Tên</th><th>Kết quả</th></tr>'+R.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td></tr>`).join('')+'</table>':'<div class="row note">Sheet chưa có kết quả cho tab này.</div>';return}}else sst('Chưa nối Sheet: kết quả chỉ lưu trên máy này.');const L=log().filter(x=>x.tab==cur);$('#log').innerHTML=L.length?'<table><tr><th>Ngày</th><th>Tên</th><th>Kết quả</th></tr>'+L.slice().reverse().map(x=>`<tr><td>${x.d}</td><td>${esc(x.n)}</td><td>${esc(x.r)}</td></tr>`).join('')+'</table>':'<div class="row note">Chưa lưu kết quả nào.</div>'}
 document.addEventListener('click',e=>{const h=e.target.closest('.hit');if(h&&T[h.dataset.go]){cur=h.dataset.go;if(h.dataset.m)mode=h.dataset.m;$('#q').value='';render();showLog();return}if(e.target.dataset.tra){$('#q').value=e.target.dataset.tra;search(e.target.dataset.tra);return}if(e.target.dataset.mode){mode=mode=='sales'?'tech':'sales';render();return}if(e.target.dataset.t){cur=e.target.dataset.t;render();showLog()}});
 document.addEventListener('input',e=>{if(e.target.id=='q'){search(e.target.value);return}calc()});document.addEventListener('change',calc);
-$('#save').onclick=()=>{const n=$('#who').value.trim();if(!n){$('#who').focus();return}const L=log();L.push({tab:cur,n,r:_r.short,d:new Date().toLocaleDateString('vi-VN')});LS[LK]=JSON.stringify(L);$('#who').value='';render();showLog()};
+const CK='crm-tool-sheet';const cfg=()=>JSON.parse(LS[CK]||'null');
+function sst(t,c){$('#sst').innerHTML=t;$('#sst').className='note '+(c||'')}
+function ticked(){return [...document.querySelectorAll('#form input:checked')].map(c=>{const l=document.querySelector(`label[for="${c.id}"]`);return (l?l.innerText.split('\n')[0]:c.value).replace(/tra ›$/,'').trim()}).join('; ')}
+async function sendSheet(row){const c=cfg();if(!c)return null;try{const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({key:c.key},row))});const j=await r.json();return j.ok?true:j.error}catch(e){return String(e)}}
+async function loadSheet(){const c=cfg();if(!c){sst('Chưa nối Sheet: kết quả chỉ lưu trên máy này.');return null}try{const j=await (await fetch(c.url+'?key='+encodeURIComponent(c.key))).json();if(!j.ok){sst('Sheet báo: '+esc(j.error),'bad');return null}sst('Đã nối Sheet — bảng dưới là kết quả chung của cả team.','ok');return j.rows}catch(e){sst('Không đọc được Sheet: '+esc(e),'bad');return null}}
+$('#cfg').onclick=async()=>{const o=cfg()||{};const url=prompt('Dán URL Web app của Apps Script (kết thúc bằng /exec). Để trống để ngắt nối:',o.url||'');if(url===null)return;if(!url.trim()){delete LS[CK];if(LS.removeItem)LS.removeItem(CK);showLog();return}const key=prompt('Nhập KEY (giống trong Apps Script):',o.key||'');if(key===null)return;LS[CK]=JSON.stringify({url:url.trim(),key:key.trim()});showLog()};
+$('#me').value=LS['crm-tool-me']||'';$('#me').onchange=()=>LS['crm-tool-me']=$('#me').value.trim();
+$('#save').onclick=async()=>{const n=$('#who').value.trim();if(!n){$('#who').focus();return}const L=log();L.push({tab:cur,n,r:_r.short,d:new Date().toLocaleDateString('vi-VN')});LS[LK]=JSON.stringify(L);
+ const row={who:$('#me').value.trim(),tab:cur=='Profile'&&mode=='sales'?'Khách hàng':cur,mode:mode=='sales'?'Sales':'Chi tiết',name:n,result:_r.short,score:(_r.short.match(/\d+\/\d+/)||[''])[0],ticked:ticked()};
+ if(cfg()){sst('Đang gửi lên Sheet…');const ok=await sendSheet(row);if(ok!==true){sst('Gửi Sheet lỗi: '+esc(ok)+' — đã lưu trên máy.','bad');$('#who').value='';render();return}}
+ $('#who').value='';render();showLog()};
 $('#reset').onclick=()=>render();
 $('#csv').onclick=()=>{const L=log();const c='﻿Tab,Ngày,Tên,Kết quả\n'+L.map(x=>[x.tab,x.d,x.n,x.r].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='ket-qua-cham.csv';a.click()};
 render();showLog();
