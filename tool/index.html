@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tool chấm tiêu chí</title>
+<title>Bộ công cụ tiêu chí</title>
 <style>
 body{margin:0;font:15px/1.45 "Times New Roman",serif;background:#f4f4f2;color:#111}
 header{background:#fff;border-bottom:1px solid #000;padding:10px 16px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:2}
@@ -25,9 +25,10 @@ aside{position:sticky;top:64px;align-self:start}
 .res small{display:block;font-size:14px;font-weight:normal}
 .btn{font:inherit;border:1px solid #000;background:#fff;padding:5px 10px;cursor:pointer;margin:4px}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #000;padding:3px 5px;text-align:left}
+mark{background:#ffe58a}.hit{cursor:pointer}.hit:hover{background:#f6f6f6}.tra{font-size:12px;color:#06c;cursor:pointer;margin-left:6px}
 .bad{color:#b00020}.ok{color:#0a7a2f}
 </style></head><body>
-<header><b>Tool chấm tiêu chí</b><nav id="nav"></nav><a id="mm" target="_blank" style="margin-left:auto">Mở mindmap ↗</a></header>
+<header><b>Bộ công cụ tiêu chí</b><nav id="nav"></nav><input id="q" type="search" placeholder="Tra cứu: MOQ, HOT, hạng S, follow-up..." style="width:260px;font:inherit;padding:4px"><a id="mm" target="_blank" style="margin-left:auto">Mở mindmap ↗</a></header>
 <main><div id="form"></div>
 <aside><section><h3>Kết quả</h3><div id="out"></div></section>
 <section><h3>Lưu kết quả</h3><div style="padding:8px"><input type="text" id="who" placeholder="Tên group / khách / bài..."><button class="btn" id="save">Lưu</button><button class="btn" id="reset">Làm lại</button><button class="btn" id="csv">Xuất CSV</button></div><div id="log" style="max-height:300px;overflow:auto"></div></section></aside></main>
@@ -87,12 +88,43 @@ Profile:{h:'ĐẶC ĐIỂM FB KHÁCH HÀNG CHẤT LƯỢNG',items:[P('Có websit
 'Story - Reels':{h:'ĐẶC ĐIỂM STORY ĐÁNG PHẢN HỒI',items:[P('Story về hàng mới, restock, pre-order hoặc tìm nguồn',3),P('Story hỏi ý kiến (bình chọn, câu hỏi về mẫu)',2),P('Khách thuộc tệp đã chấm (hạng S, A, B)',2),P('Story còn mới (trong 12 giờ)',1),P('Khách đã từng tương tác với mình',1),P('Đúng ngách smock / đồ trẻ em',1)],out:[[6,'Trả lời story ngay'],[3,'Thả cảm xúc'],[0,'Bỏ qua']]},
 Messenger:{h:'ĐẶC ĐIỂM KHÁCH NHẮN TIN "NÓNG"',items:[P('Hỏi MOQ, giá sỉ hoặc giá mẫu',3),P('Nêu số lượng hoặc thời gian cần hàng',3),P('Gửi ảnh mẫu tự thiết kế / hỏi private label',2),P('Xin catalogue',1),P('Có shop, website hoặc group riêng',1)],out:[[6,'Chuyển Sales, trả lời trong ngày'],[3,'Tư vấn tiếp: gửi catalogue, hỏi nhu cầu'],[0,'Chào hỏi, theo dõi']]},
 Posting:{h:'ĐẶC ĐIỂM BÀI ĐĂNG CHẤT LƯỢNG',items:[P('Ảnh/video thật tại xưởng, thấy rõ đường thêu',3),P('Nêu rõ MOQ thấp, mix size, nhãn riêng hoặc thời gian sản xuất',2),P('Có lời mời cụ thể (hỏi, nhắn tin, bình chọn)',2),P('Đúng mùa (đăng trước mùa 3–4 tháng)',1),P('Đăng đúng khung giờ Mỹ (22h – 10h giờ VN)',1),P('Không trùng bài trong 30 ngày',1)],out:[[7,'Đăng'],[5,'Sửa rồi đăng'],[0,'Không đăng']]}};
+
+const KB=[
+['Group','Phân loại','S: 90-100 — Đúng tệp, nhiều khách hỏi mua thực tế, nhu cầu rõ ràng, phản hồi tốt — Phương án: dồn nguồn lực, tăng thảo luận thật'],
+['Group','Phân loại','A: 75-89 — Đúng tệp, có nhu cầu nhập hàng thường xuyên — Phương án: xen kẽ thảo luận và bán hàng'],
+['Group','Phân loại','B: 60-74 — Có khách tiềm năng nhưng nhu cầu chưa ổn định — Phương án: test content, đo inbox'],
+['Group','Phân loại','C: 40-59 — Ít khách B2B, nhu cầu không thường xuyên — Phương án: nghiên cứu, đánh giá lại'],
+['Group','Phân loại','D: dưới 40 — Sai tệp, nhiều bài bán hoặc spam — Phương án: không phân bổ nguồn lực'],
+['Group','Bản Sales','Mốc tạm: từ 11/15 ưu tiên làm; 7–10 làm chọn lọc; dưới 7 bỏ qua (chờ chốt)'],
+['Profile','Bản Sales','Bảng Khách hàng 11 điểm. Mốc tạm: từ 8 khách tốt; 4–7 theo dõi; dưới 4 chưa ưu tiên (chờ chốt)'],
+['Profile','Liên kết','Khách lên G2 (đã nhắn tin) thì chuyển sang tab Messenger; G3 có nhu cầu thì chuyển Sales'],
+['Story - Reels','Liên kết','Reels của mình chấm như bài đăng ở tab Posting; Reels của khách xử lý như bài KINH DOANH ở Profile'],
+['Messenger','Liên kết','Sau 2 lần follow-up không trả lời: dừng, chuyển về theo dõi ở Profile'],
+['Messenger','Số Sales','Tỉ lệ inquiry ra đơn hiện tại của Sales: 41%; MOQ do Sales xác nhận'],
+['Posting','Tuyến bài','Tỉ lệ tuyến trong tuần: sản phẩm 50%, nhà máy 15%, hoạt động sale 10%, feedback 15%, chuyên gia 10%'],
+['Chung','Khách hàng','Chân dung: nữ 28–45, chủ boutique nhỏ/vừa ở miền Nam nước Mỹ, một phần UK, Úc; cần MOQ 15–100/mẫu, mix size, nhãn riêng, giá sỉ 18–25$'],
+['Chung','Khách hàng','Dấu hiệu khách nóng: hỏi MOQ, giá mẫu, private label, thời gian giao hoặc gửi ảnh mẫu tự thiết kế — Sales trả lời trong ngày'],
+['Chung','Mindmap','Group ../ · Profile ../profile/ · Story ../story-reels/ · Messenger ../messenger/ · Posting ../posting/ · Tương tác ../tuong-tac/ · Khách hàng ../khach-hang/']];
+const norm=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+function buildIdx(){const I=[];const add=(tab,sec,txt,m)=>I.push({tab,sec,txt:String(txt),m});
+ for(const [tab,t] of Object.entries(T))t.parts.forEach(p=>{
+  (p.items||[]).forEach(x=>add(tab,p.h,Array.isArray(x)?(x[0]+': '+x.slice(1).join(' / ')+(x[3]!==undefined&&typeof x[3]=='number'?'':'')):x,'tech'));
+  (p.opts||[]).forEach(o=>add(tab,p.h,o.join(' — '),'tech'));
+  (p.groups||[]).forEach(([g,its])=>its.forEach(it=>add(tab,p.h+(g?' › '+g:''),it.t+' ('+(it.p>0?'+':'')+it.p+' điểm)','tech')));
+  if(p.extra)add(tab,p.h,p.extra,'tech')});
+ for(const [tab,S] of Object.entries(SIMPLE)){S.items.forEach(it=>add(tab,'Bản Sales › '+S.h,it.t+' ('+it.p+' điểm)','sales'));S.out.forEach(o=>add(tab,'Bản Sales › Kết quả','Từ '+o[0]+' điểm: '+o[1],'sales'))}
+ KB.forEach(([tab,sec,txt])=>add(tab,sec,txt,tab=='Chung'?null:'tech'));return I}
+let IDX;
+function search(q){IDX=IDX||buildIdx();const w=norm(q).split(/\s+/).filter(Boolean);if(!w.length){render();return}
+ const R=IDX.filter(r=>{const h=norm(r.tab+' '+r.sec+' '+r.txt);return w.every(x=>h.includes(x))});
+ const hl=t=>{let s=esc(t);w.forEach(x=>{const n=norm(s);let o='',i=0,j;while((j=n.indexOf(x,i))>-1){o+=s.slice(i,j)+'<mark>'+s.slice(j,j+x.length)+'</mark>';i=j+x.length}s=o+s.slice(i)});return s};
+ $('#form').innerHTML=`<section><h3>Tra cứu "${esc(q)}" — ${R.length} kết quả</h3>`+(R.length?R.slice(0,80).map(r=>`<div class="row hit" data-go="${esc(r.tab)}" data-m="${r.m||''}"><span style="min-width:110px"><b>${esc(r.tab)}</b></span><span style="flex:1"><span class="note">${esc(r.sec)}</span><br>${hl(r.txt)}</span></div>`).join(''):'<div class="row note">Không có. Thử từ khác, ví dụ: MOQ, HOT, follow-up, hạng, 12 giờ.</div>')+'</section>'}
 let mode='sales';
 let cur='Group';const st={};
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function nav(){$('#nav').innerHTML=Object.keys(T).map(k=>`<button class="${k==cur?'on':''}" data-t="${k}">${k=='Profile'&&mode=='sales'?'Khách hàng':k}</button>`).join('')+` <button data-mode="1" style="margin-left:16px">${mode=='sales'?'Bản Sales ⇄ xem bản chi tiết':'Bản chi tiết ⇄ về bản Sales'}</button>`;$('#mm').href=T[cur].mm}
 function render(){nav();let h='';
- if(mode=='sales'){const S=SIMPLE[cur],tot=S.items.reduce((a,b)=>a+b.p,0);h=`<section><h3>${S.h}</h3>`+S.items.map((it,j)=>`<div class="row"><input type="checkbox" id="q${j}" data-pt="${it.p}"><label for="q${j}">${it.t}</label><span class="pt">${it.p}</span></div>`).join('')+`<div class="row"><b style="flex:1">Tổng</b><span class="pt">${tot}</span></div></section><section><h3>Kết quả theo điểm</h3>`+S.out.map((o,i)=>`<div class="row"><span style="flex:1">${i==S.out.length-1?'Dưới '+S.out[i-1][0]:i==0?'Từ '+o[0]:o[0]+' – '+(S.out[i-1][0]-1)}</span><b>${o[1]}</b></div>`).join('')+'</section>';$('#form').innerHTML=h;calc();return}T[cur].parts.forEach((p,i)=>{h+=`<section><h3>${p.h}</h3>`;
+ if(mode=='sales'){const S=SIMPLE[cur],tot=S.items.reduce((a,b)=>a+b.p,0);h=`<section><h3>${S.h}</h3>`+S.items.map((it,j)=>`<div class="row"><input type="checkbox" id="q${j}" data-pt="${it.p}"><label for="q${j}">${it.t}</label><span class="tra" data-tra="${esc(it.t.replace(/\(.*?\)/g,'').split(/[,/]| hoặc /)[0].trim().split(' ').slice(-2).join(' '))}">tra ›</span><span class="pt">${it.p}</span></div>`).join('')+`<div class="row"><b style="flex:1">Tổng</b><span class="pt">${tot}</span></div></section><section><h3>Kết quả theo điểm</h3>`+S.out.map((o,i)=>`<div class="row"><span style="flex:1">${i==S.out.length-1?'Dưới '+S.out[i-1][0]:i==0?'Từ '+o[0]:o[0]+' – '+(S.out[i-1][0]-1)}</span><b>${o[1]}</b></div>`).join('')+'</section>';$('#form').innerHTML=h;calc();return}T[cur].parts.forEach((p,i)=>{h+=`<section><h3>${p.h}</h3>`;
  if(p.k=='gate'||p.k=='gateNeg'||p.k=='check')p.items.forEach((t,j)=>h+=`<div class="row"><input type="checkbox" id="c${i}_${j}" data-p="${i}"><label for="c${i}_${j}">${t}</label></div>`);
  if(p.k=='note')p.items.forEach(t=>h+=`<div class="row">${t}</div>`);
  if(p.k=='score')p.groups.forEach(([g,its],gi)=>{if(g)h+=`<div class="sub">${g}</div>`;its.forEach((it,j)=>h+=`<div class="row"><input type="checkbox" id="s${i}_${gi}_${j}" data-pt="${it.p}"><label for="s${i}_${gi}_${j}">${it.t}</label><span class="pt">${it.p>0?'+':''}${it.p}</span></div>`)});
@@ -117,8 +149,8 @@ function calc(){if(mode=='sales'){let s=0;document.querySelectorAll('[data-pt]:c
  $('#out').innerHTML=`<div class="res ${r.cls||''}">${r.big}</div>`+r.lines.map(l=>`<div class="row">${esc(l)}</div>`).join('');window._r=r}
 const LK='crm-tool-log';let MEM={};const LS=(()=>{try{localStorage.getItem('x');return localStorage}catch(e){return MEM}})();const log=()=>JSON.parse(LS[LK]||'[]');
 function showLog(){const L=log().filter(x=>x.tab==cur);$('#log').innerHTML=L.length?'<table><tr><th>Ngày</th><th>Tên</th><th>Kết quả</th></tr>'+L.slice().reverse().map(x=>`<tr><td>${x.d}</td><td>${esc(x.n)}</td><td>${esc(x.r)}</td></tr>`).join('')+'</table>':'<div class="row note">Chưa lưu kết quả nào.</div>'}
-document.addEventListener('click',e=>{if(e.target.dataset.mode){mode=mode=='sales'?'tech':'sales';render();return}if(e.target.dataset.t){cur=e.target.dataset.t;render();showLog()}});
-document.addEventListener('input',calc);document.addEventListener('change',calc);
+document.addEventListener('click',e=>{const h=e.target.closest('.hit');if(h&&T[h.dataset.go]){cur=h.dataset.go;if(h.dataset.m)mode=h.dataset.m;$('#q').value='';render();showLog();return}if(e.target.dataset.tra){$('#q').value=e.target.dataset.tra;search(e.target.dataset.tra);return}if(e.target.dataset.mode){mode=mode=='sales'?'tech':'sales';render();return}if(e.target.dataset.t){cur=e.target.dataset.t;render();showLog()}});
+document.addEventListener('input',e=>{if(e.target.id=='q'){search(e.target.value);return}calc()});document.addEventListener('change',calc);
 $('#save').onclick=()=>{const n=$('#who').value.trim();if(!n){$('#who').focus();return}const L=log();L.push({tab:cur,n,r:_r.short,d:new Date().toLocaleDateString('vi-VN')});LS[LK]=JSON.stringify(L);$('#who').value='';render();showLog()};
 $('#reset').onclick=()=>render();
 $('#csv').onclick=()=>{const L=log();const c='﻿Tab,Ngày,Tên,Kết quả\n'+L.map(x=>[x.tab,x.d,x.n,x.r].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='ket-qua-cham.csv';a.click()};
